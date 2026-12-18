@@ -7,3 +7,8 @@ Conventions de contribution : [CONTRIBUTING.md](CONTRIBUTING.md)
     uvicorn app.main:app --port 8000
 
 La documentation interactive est disponible sur http://localhost:8000/docs
+## Lancer les tests
+
+    pip install -r requirements-dev.txt
+    pytest -v
+    pytest --cov=app --cov-report=term-missing   # avec la couverture
