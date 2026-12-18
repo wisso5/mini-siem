@@ -2,7 +2,7 @@ import os
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import AwareDatetime, BaseModel, Field, IPvAnyAddress
 
 THRESHOLD = int(os.getenv("THRESHOLD", "5"))
@@ -51,3 +51,22 @@ def alerts():
             result.append({"ip": ip, "failures": len(f), "window_seconds": WINDOW,
                            "first_seen": min(f), "last_seen": max(f)})
     return result
+@app.get("/ips/{ip}")
+def ip_history(ip: IPvAnyAddress):
+    key = str(ip)
+    if key not in events:
+        raise HTTPException(status_code=404, detail="IP inconnue")
+    f = failures(key)
+    return {"ip": key, "events": list(events[key]),
+            "failures_in_window": len(f), "alert": len(f) >= THRESHOLD}
+
+
+@app.get("/stats")
+def stats():
+    total = sum(len(es) for es in list(events.values()))
+    per_ip = {ip: sum(not e["success"] for e in es) for ip, es in list(events.items())}
+    failed = sum(per_ip.values())
+    top = sorted(per_ip.items(), key=lambda kv: -kv[1])[:5]
+    return {"total": total, "success": total - failed, "failed": failed,
+            "active_alerts": len(alerts()),
+            "top_ips": [{"ip": ip, "failures": n} for ip, n in top]}
