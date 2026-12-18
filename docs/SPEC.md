@@ -158,3 +158,4 @@ logs, haute disponibilité (instance unique), notifications externes.
 
 \- Pas de détection de password spraying (une IP, beaucoup de comptes).
 
+\- Au-delà de 1000 événements par IP, les plus anciens sont oubliés (borne mémoire) : un afflux d'événements peut masquer d'anciens échecs.
