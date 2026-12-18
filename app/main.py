@@ -7,9 +7,9 @@ from pydantic import AwareDatetime, BaseModel, Field, IPvAnyAddress
 
 THRESHOLD = int(os.getenv("THRESHOLD", "5"))
 WINDOW = int(os.getenv("WINDOW_SECONDS", "60"))
-
+MAX_EVENTS = 1000  # borne la mémoire par IP ; au-delà, les plus anciens sont supprimés
 app = FastAPI(title="Mini-SIEM")
-events = defaultdict(lambda: deque(maxlen=1000))  # ip -> derniers événements
+events = defaultdict(lambda: deque(maxlen=MAX_EVENTS))  # ip -> derniers événements
 
 
 class Event(BaseModel):
