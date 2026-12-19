@@ -142,3 +142,12 @@ def test_stats():
     assert data["failed"] == 3
     assert data["active_alerts"] == len(alerts())
     assert data["top_ips"][0] == {"ip": IP, "failures": 2}
+# --- GET /metrics ---
+
+def test_metrics_endpoint():
+    post()
+    r = client.get("/metrics")
+    assert r.status_code == 200
+    assert "http_requests_total" in r.text
+    assert "siem_events_total" in r.text
+    assert "siem_active_alerts" in r.text
