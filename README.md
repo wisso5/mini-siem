@@ -90,3 +90,38 @@ Les rapports sont dans `docs/security/` (`zap-report-before.html` et `zap-report
 
 **Correction** : un middleware (`security_headers` dans `app/main.py`) ajoute `X-Content-Type-Options: nosniff`, `Cross-Origin-Resource-Policy: same-origin` et `Cache-Control: no-store` à toutes les réponses. Un test (`test_security_headers`) vérifie leur présence.
 Rapports complets : `docs/security/zap-report-before.html` et `docs/security/zap-report-after.html`.
+## Déploiement Kubernetes (kind)
+
+Prérequis : Docker Desktop démarré, [kind](https://kind.sigs.k8s.io/) et `kubectl` installés.
+
+```bash
+# 1. Créer le cluster local
+kind create cluster --name mini-siem
+
+# 2. Construire l'image et la charger dans le cluster
+docker build -t mini-siem:local .
+kind load docker-image mini-siem:local --name mini-siem
+
+# 3. Déployer
+kubectl apply -f k8s/
+kubectl rollout status deployment/mini-siem
+kubectl get pods,svc
+
+# 4. Accéder à l'API (dans un second terminal, à laisser ouvert)
+kubectl port-forward svc/mini-siem 8081:80
+curl localhost:8081/health
+```
+
+Manifestes dans `k8s/` :
+
+- `deployment.yaml` : 1 réplica, sondes `readiness` et `liveness` sur `/health`, `requests` et `limits` de CPU et mémoire ;
+- `service.yaml` : expose le Pod sur le port 80 à l'intérieur du cluster.
+
+Si on supprime le Pod (`kubectl delete pod -l app=mini-siem`), le Deployment en recrée un automatiquement.
+
+**Limite connue** : l'état (les événements) est conservé en mémoire, donc le déploiement est limité à un seul réplica. Passer à plusieurs réplicas demanderait un stockage partagé (par exemple Redis).
+
+Nettoyage : `kind delete cluster --name mini-siem`
+
+![Pods et service](docs/screenshots/k8s-pods.png)
+![API dans le cluster](docs/screenshots/k8s-api.png)
