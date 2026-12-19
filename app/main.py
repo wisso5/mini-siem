@@ -5,11 +5,17 @@ from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, HTTPException
 from pydantic import AwareDatetime, BaseModel, Field, IPvAnyAddress
 
+from prometheus_client import Counter, Gauge
+from prometheus_fastapi_instrumentator import Instrumentator
+
 THRESHOLD = int(os.getenv("THRESHOLD", "5"))
 WINDOW = int(os.getenv("WINDOW_SECONDS", "60"))
 MAX_EVENTS = 1000  # borne la mémoire par IP ; au-delà, les plus anciens sont supprimés
 app = FastAPI(title="Mini-SIEM")
 events = defaultdict(lambda: deque(maxlen=MAX_EVENTS))  # ip -> derniers événements
+EVENTS = Counter("siem_events_total", "Événements reçus", ["success"])
+Gauge("siem_active_alerts", "IP actuellement en alerte").set_function(lambda: len(alerts()))
+Instrumentator(excluded_handlers=["/metrics"]).instrument(app).expose(app)
 
 
 class Event(BaseModel):
@@ -34,6 +40,7 @@ def health():
 @app.post("/events", status_code=201)
 def add_event(e: Event):
     ip = str(e.ip)
+    EVENTS.labels(success=str(e.success).lower()).inc()
     events[ip].append({
         "user": e.user,
         "success": e.success,

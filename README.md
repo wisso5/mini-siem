@@ -32,3 +32,14 @@ Variables d'environnement : `THRESHOLD` (défaut 5) et `WINDOW_SECONDS` (défaut
     docker run --rm -p 8000:8000 wissal17/mini-siem:latest
 
 Chaque fusion dans `main` publie les tags `latest` et `<sha du commit>` sur Docker Hub.
+## Observabilité : métriques
+
+    docker compose up --build -d
+
+| Service | URL |
+|---|---|
+| Métriques brutes de l'API | http://localhost:8000/metrics |
+| Prometheus | http://localhost:9090 |
+| Grafana (admin / admin, usage local) | http://localhost:3000 |
+
+Métriques exposées : `http_requests_total`, `http_request_duration_seconds` (HTTP), `siem_events_total` (événements reçus) et `siem_active_alerts` (IP en alerte).
