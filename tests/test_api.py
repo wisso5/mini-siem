@@ -162,6 +162,7 @@ def test_request_is_logged_as_json(caplog):
     assert entry["path"] == "/stats"
     assert entry["status"] == 200
     assert entry["level"] == "INFO"
+    assert "trace_id" in entry
 
 
 def test_client_error_is_logged_as_warning(caplog):

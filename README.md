@@ -47,3 +47,7 @@ Métriques exposées : `http_requests_total`, `http_request_duration_seconds` (H
 ## Observabilité : logs
 
 Chaque requête produit un log JSON (méthode, chemin, statut, durée). Les erreurs serveur sont au niveau ERROR, les erreurs client au niveau WARNING. Le niveau se règle avec la variable `LOG_LEVEL` (défaut `INFO`). Exemple : `docs/sample-logs.json`.
+
+## Observabilité : traces
+
+Le service est instrumenté avec OpenTelemetry (export OTLP/HTTP). Les traces s'affichent dans Jaeger : http://localhost:16686 (service `mini-siem`). Le `trace_id` est présent dans chaque log JSON, ce qui permet de relier un log à sa trace. L'adresse du collecteur se règle avec `OTEL_EXPORTER_OTLP_ENDPOINT`.

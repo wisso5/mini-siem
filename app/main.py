@@ -11,6 +11,12 @@ from pydantic import AwareDatetime, BaseModel, Field, IPvAnyAddress
 from prometheus_client import Counter, Gauge
 from prometheus_fastapi_instrumentator import Instrumentator
 
+from opentelemetry import trace
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 
 THRESHOLD = int(os.getenv("THRESHOLD", "5"))
@@ -19,6 +25,9 @@ MAX_EVENTS = 1000  # borne la mémoire par IP ; au-delà, les plus anciens sont 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper(), format="%(message)s")
 logging.getLogger("uvicorn.access").disabled = True  # remplacé par nos logs JSON
 log = logging.getLogger("siem")
+provider = TracerProvider(resource=Resource.create({"service.name": "mini-siem"}))
+provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+trace.set_tracer_provider(provider)
 app = FastAPI(title="Mini-SIEM")
 events = defaultdict(lambda: deque(maxlen=MAX_EVENTS))  # ip -> derniers événements
 EVENTS = Counter("siem_events_total", "Événements reçus", ["success"])
@@ -56,6 +65,7 @@ async def log_requests(request: Request, call_next):
             "path": request.url.path,
             "status": status,
             "duration_ms": round((time.perf_counter() - start) * 1000, 1),
+            "trace_id": format(trace.get_current_span().get_span_context().trace_id, "032x"),
         }))
 
 @app.get("/health")
@@ -103,3 +113,4 @@ def stats():
     return {"total": total, "success": total - failed, "failed": failed,
             "active_alerts": len(alerts()),
             "top_ips": [{"ip": ip, "failures": n} for ip, n in top]}
+FastAPIInstrumentor.instrument_app(app, excluded_urls="metrics,health")
