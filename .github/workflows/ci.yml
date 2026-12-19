@@ -26,9 +26,35 @@ jobs:
 
       - name: Run tests
         run: pytest -v --cov=app --cov-report=term-missing
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Bandit
+        run: pip install bandit
+
+      - name: Generate report (all severities)
+        run: bandit -r app -f json -o bandit-report.json --exit-zero
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bandit-report
+          path: bandit-report.json
+
+      - name: Fail on medium or higher severity
+        run: bandit -r app -ll
   
   docker:
-    needs: test
+    needs: [test, sast]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
