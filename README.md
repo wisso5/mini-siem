@@ -51,3 +51,7 @@ Chaque requête produit un log JSON (méthode, chemin, statut, durée). Les erre
 ## Observabilité : traces
 
 Le service est instrumenté avec OpenTelemetry (export OTLP/HTTP). Les traces s'affichent dans Jaeger : http://localhost:16686 (service `mini-siem`). Le `trace_id` est présent dans chaque log JSON, ce qui permet de relier un log à sa trace. L'adresse du collecteur se règle avec `OTEL_EXPORTER_OTLP_ENDPOINT`.
+
+## Sécurité : analyse statique (SAST)
+
+Chaque PR est analysée par Bandit (job `sast` de la CI). Le build échoue si un problème de sévérité moyenne ou supérieure est détecté. Le rapport JSON est téléchargeable dans les artefacts du run. En local : `pip install bandit && bandit -r app -ll`.
