@@ -1,16 +1,24 @@
 import os
+import json
+import logging
+import time
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import AwareDatetime, BaseModel, Field, IPvAnyAddress
 
 from prometheus_client import Counter, Gauge
 from prometheus_fastapi_instrumentator import Instrumentator
 
+
+
 THRESHOLD = int(os.getenv("THRESHOLD", "5"))
 WINDOW = int(os.getenv("WINDOW_SECONDS", "60"))
 MAX_EVENTS = 1000  # borne la mémoire par IP ; au-delà, les plus anciens sont supprimés
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper(), format="%(message)s")
+logging.getLogger("uvicorn.access").disabled = True  # remplacé par nos logs JSON
+log = logging.getLogger("siem")
 app = FastAPI(title="Mini-SIEM")
 events = defaultdict(lambda: deque(maxlen=MAX_EVENTS))  # ip -> derniers événements
 EVENTS = Counter("siem_events_total", "Événements reçus", ["success"])
@@ -30,7 +38,25 @@ def failures(ip):
     limit = datetime.now(timezone.utc) - timedelta(seconds=WINDOW)
     return [e["timestamp"] for e in events[ip]
             if not e["success"] and e["timestamp"] >= limit]
-
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    if request.url.path in ("/metrics", "/health"):
+        return await call_next(request)
+    start, status = time.perf_counter(), 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        level = logging.ERROR if status >= 500 else logging.WARNING if status >= 400 else logging.INFO
+        log.log(level, json.dumps({
+            "time": datetime.now(timezone.utc).isoformat(),
+            "level": logging.getLevelName(level),
+            "method": request.method,
+            "path": request.url.path,
+            "status": status,
+            "duration_ms": round((time.perf_counter() - start) * 1000, 1),
+        }))
 
 @app.get("/health")
 def health():

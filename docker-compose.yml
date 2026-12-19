@@ -6,6 +6,7 @@ services:
     environment:
       THRESHOLD: "5"
       WINDOW_SECONDS: "60"
+      LOG_LEVEL: "INFO"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
