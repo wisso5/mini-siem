@@ -26,4 +26,9 @@ Avec Docker Compose :
     docker compose down
 
 Variables d'environnement : `THRESHOLD` (défaut 5) et `WINDOW_SECONDS` (défaut 60).
-[![CI](https://github.com/wisso5/mini-siem/actions/workflows/ci.yml/badge.svg)](https://github.com/wisso5/mini-siem/actions/workflows/ci.yml)
+[![CI](https://github.com/wisso5/mini-siem/actions/workflows/ci.yml/badge.svg)](https://github.com/wisso5/mini-siem/actions/workflows/ci.yml)## Image Docker publiée
+
+    docker pull wissal17/mini-siem:latest
+    docker run --rm -p 8000:8000 wissal17/mini-siem:latest
+
+Chaque fusion dans `main` publie les tags `latest` et `<sha du commit>` sur Docker Hub.
