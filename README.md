@@ -43,3 +43,7 @@ Chaque fusion dans `main` publie les tags `latest` et `<sha du commit>` sur Dock
 | Grafana (admin / admin, usage local) | http://localhost:3000 |
 
 Métriques exposées : `http_requests_total`, `http_request_duration_seconds` (HTTP), `siem_events_total` (événements reçus) et `siem_active_alerts` (IP en alerte).
+
+## Observabilité : logs
+
+Chaque requête produit un log JSON (méthode, chemin, statut, durée). Les erreurs serveur sont au niveau ERROR, les erreurs client au niveau WARNING. Le niveau se règle avec la variable `LOG_LEVEL` (défaut `INFO`). Exemple : `docs/sample-logs.json`.

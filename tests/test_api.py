@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
-
+import json
+import logging
 import pytest
 from fastapi.testclient import TestClient
 
@@ -151,3 +152,21 @@ def test_metrics_endpoint():
     assert "http_requests_total" in r.text
     assert "siem_events_total" in r.text
     assert "siem_active_alerts" in r.text
+# --- Logs structurés ---
+
+def test_request_is_logged_as_json(caplog):
+    with caplog.at_level(logging.INFO, logger="siem"):
+        client.get("/stats")
+    entry = json.loads(caplog.records[-1].getMessage())
+    assert entry["method"] == "GET"
+    assert entry["path"] == "/stats"
+    assert entry["status"] == 200
+    assert entry["level"] == "INFO"
+
+
+def test_client_error_is_logged_as_warning(caplog):
+    with caplog.at_level(logging.INFO, logger="siem"):
+        client.get("/ips/abc")
+    entry = json.loads(caplog.records[-1].getMessage())
+    assert entry["status"] == 422
+    assert entry["level"] == "WARNING"
