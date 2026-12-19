@@ -12,3 +12,17 @@ La documentation interactive est disponible sur http://localhost:8000/docs
     pip install -r requirements-dev.txt
     pytest -v
     pytest --cov=app --cov-report=term-missing   # avec la couverture
+## Docker
+
+Construire et lancer l'image seule :
+
+    docker build -t mini-siem:dev .
+    docker run --rm -p 8000:8000 mini-siem:dev
+
+Avec Docker Compose :
+
+    docker compose up --build -d
+    docker compose ps          # le statut doit passer à "healthy"
+    docker compose down
+
+Variables d'environnement : `THRESHOLD` (défaut 5) et `WINDOW_SECONDS` (défaut 60).
