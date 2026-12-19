@@ -114,3 +114,5 @@ def stats():
             "active_alerts": len(alerts()),
             "top_ips": [{"ip": ip, "failures": n} for ip, n in top]}
 FastAPIInstrumentor.instrument_app(app, excluded_urls="metrics,health")
+def unsafe(expr):
+    return eval(expr)
