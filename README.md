@@ -55,3 +55,38 @@ Le service est instrumenté avec OpenTelemetry (export OTLP/HTTP). Les traces s'
 ## Sécurité : analyse statique (SAST)
 
 Chaque PR est analysée par Bandit (job `sast` de la CI). Le build échoue si un problème de sévérité moyenne ou supérieure est détecté. Le rapport JSON est téléchargeable dans les artefacts du run. En local : `pip install bandit && bandit -r app -ll`.
+## Sécurité
+
+### SAST : analyse statique avec Bandit
+
+Un job `sast` de la CI analyse le code (`app/`) à chaque push et chaque PR :
+
+- `bandit -r app -ll` fait **échouer le pipeline** si une vulnérabilité de niveau moyen ou élevé est détectée ;
+- le rapport JSON complet est publié comme artefact `bandit-report` du workflow ;
+- le job `docker` ne s'exécute que si `test` et `sast` réussissent.
+
+En local :
+
+```bash
+pip install bandit
+bandit -r app -ll
+```
+
+### DAST : analyse dynamique avec OWASP ZAP
+
+L'API tourne en conteneur, puis ZAP la scanne à partir de sa description OpenAPI :
+
+```bash
+docker compose up -d --build api
+MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W)/docs/security:/zap/wrk:rw" -t ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py -t http://host.docker.internal:8000/openapi.json -f openapi -r zap-report.html -I
+```
+
+Les rapports sont dans `docs/security/` (`zap-report-before.html` et `zap-report-after.html`).
+
+| Alerte ZAP | Niveau | Avant | Après |
+|---|---|---|---|
+| X-Content-Type-Options manquant | Low | 5 occurrences | 0 |
+| Cross-Origin-Resource-Policy manquant | Low | 5 occurrences | 0 |
+
+**Correction** : un middleware (`security_headers` dans `app/main.py`) ajoute `X-Content-Type-Options: nosniff`, `Cross-Origin-Resource-Policy: same-origin` et `Cache-Control: no-store` à toutes les réponses. Un test (`test_security_headers`) vérifie leur présence.
+Rapports complets : `docs/security/zap-report-before.html` et `docs/security/zap-report-after.html`.
