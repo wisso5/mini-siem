@@ -26,3 +26,4 @@ Avec Docker Compose :
     docker compose down
 
 Variables d'environnement : `THRESHOLD` (défaut 5) et `WINDOW_SECONDS` (défaut 60).
+[![CI](https://github.com/wisso5/mini-siem/actions/workflows/ci.yml/badge.svg)](https://github.com/wisso5/mini-siem/actions/workflows/ci.yml)
