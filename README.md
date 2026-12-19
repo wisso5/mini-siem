@@ -123,5 +123,27 @@ Si on supprime le Pod (`kubectl delete pod -l app=mini-siem`), le Deployment en 
 
 Nettoyage : `kind delete cluster --name mini-siem`
 
-![Pods et service](docs/screenshots/k8s-pods.png)
-![API dans le cluster](docs/screenshots/k8s-api.png)
+#### DAST dans la CI
+
+Le workflow `.github/workflows/dast.yml` s'exécute à chaque push sur `main` et à chaque PR :
+
+1. création d'un cluster `kind` sur le runner GitHub ;
+2. construction de l'image, chargement dans le cluster, déploiement avec `k8s/` ;
+3. scan de l'API déployée avec OWASP ZAP (`zap-api-scan.py`, à partir de `/openapi.json`) ;
+4. publication du rapport HTML en artefact `zap-report` du run.
+
+Pour le consulter : onglet **Actions** → dernier run « DAST » → section **Artifacts**.
+
+Analyse du dernier scan : *(décris ici l'alerte analysée et ta décision : correction ou justification).*
+Résultat du dernier scan : 0 High, 0 Medium, 0 Low, 2 Informational
+(2 alertes Low avant la correction de l'issue #40).
+
+Analyse des deux alertes Informational :
+
+- **Client Error response code (422)** : ZAP envoie des entrées volontairement invalides et
+  constate des réponses 422. C'est le comportement attendu de la validation Pydantic :
+  l'API rejette proprement les entrées incorrectes. Aucune réponse 500 n'a été observée.
+  Décision : justifiée, aucune correction.
+- **Non-Storable Content** : les réponses ne sont pas cacheables à cause de l'en-tête
+  `Cache-Control: no-store`, ajouté volontairement car l'API manipule des données sensibles
+  (adresses IP, utilisateurs, échecs de connexion). Décision : justifiée, aucune correction.
