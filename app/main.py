@@ -67,6 +67,13 @@ async def log_requests(request: Request, call_next):
             "duration_ms": round((time.perf_counter() - start) * 1000, 1),
             "trace_id": format(trace.get_current_span().get_span_context().trace_id, "032x"),
         }))
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 @app.get("/health")
 def health():

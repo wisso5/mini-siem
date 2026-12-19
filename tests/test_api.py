@@ -171,3 +171,8 @@ def test_client_error_is_logged_as_warning(caplog):
     entry = json.loads(caplog.records[-1].getMessage())
     assert entry["status"] == 422
     assert entry["level"] == "WARNING"
+def test_security_headers():
+    r = client.get("/health")
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["cross-origin-resource-policy"] == "same-origin"
+    assert r.headers["cache-control"] == "no-store"
