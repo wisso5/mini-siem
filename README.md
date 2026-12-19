@@ -1,3 +1,41 @@
+# Mini-SIEM
+
+![CI](https://github.com/wisso5/mini-siem/actions/workflows/ci.yml/badge.svg)
+![DAST](https://github.com/wisso5/mini-siem/actions/workflows/dast.yml/badge.svg)
+
+API REST de détection de force brute : elle reçoit des événements d'authentification
+et lève une alerte quand une IP dépasse un seuil d'échecs dans une fenêtre glissante
+(par défaut 5 échecs en 60 secondes). Projet DevOps : API, CI/CD, conteneurs,
+Kubernetes, observabilité et sécurité.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  C[Client / simulate.py] -->|POST /events| API[API FastAPI]
+  API -->|/metrics| P[Prometheus]
+  P --> G[Grafana]
+  API -->|traces OTLP| J[Jaeger]
+  API -->|logs JSON| L[stdout]
+```
+## Configuration
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `THRESHOLD` | `5` | Nombre d'échecs déclenchant une alerte |
+| `WINDOW_SECONDS` | `60` | Taille de la fenêtre glissante |
+| `LOG_LEVEL` | `INFO` | Niveau des logs |
+
+## Endpoints
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| POST | `/events` | Enregistrer un événement d'authentification |
+| GET | `/alerts` | Lister les IP en alerte |
+| GET | `/ips/{ip}` | Détail d'une IP |
+| GET | `/stats` | Statistiques globales |
+| GET | `/health` | Santé du service |
+| GET | `/metrics` | Métriques Prometheus |
 Conventions de contribution : [CONTRIBUTING.md](CONTRIBUTING.md)
 ## Lancer l'API en local
 
@@ -125,3 +163,34 @@ Nettoyage : `kind delete cluster --name mini-siem`
 
 ![Pods et service](docs/screenshots/k8s-pods.png)
 ![API dans le cluster](docs/screenshots/k8s-api.png)
+## Pipeline CI/CD
+
+```mermaid
+flowchart LR
+  A[push / PR] --> T[test + couverture]
+  A --> S[SAST Bandit]
+  T --> D[build + push Docker Hub]
+  S --> D
+  A --> Z[DAST ZAP sur kind]
+```
+
+## Démo
+
+```bash
+docker compose up -d
+python scripts/simulate.py
+```
+Le script envoie du trafic normal puis une attaque brute force : l'alerte apparaît
+dans `/alerts`, les métriques dans Grafana (http://localhost:3001) et les traces
+dans Jaeger (http://localhost:16686).
+
+## Limites connues
+
+- État en mémoire : il est perdu au redémarrage.
+- Un seul réplica en Kubernetes (l'état n'est pas partagé ; il faudrait Redis).
+- Au maximum 1000 événements conservés par IP.
+- Pas d'authentification sur l'API.
+
+## Licence
+
+MIT
