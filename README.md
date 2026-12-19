@@ -194,3 +194,16 @@ dans Jaeger (http://localhost:16686).
 ## Licence
 
 MIT
+## Livrables et preuves
+
+| Livrable | Où le trouver |
+|---|---|
+| Code, Dockerfile, manifestes Kubernetes | `app/`, `Dockerfile`, `k8s/` |
+| Pipeline CI/CD | `.github/workflows/` et onglet [Actions](https://github.com/wisso5/mini-siem/actions) |
+| Image Docker publiée | https://hub.docker.com/r/<DOCKERHUB_USER>/mini-siem |
+| Observabilité | `monitoring/`, `docs/sample-logs.json`, `docs/screenshots/` |
+| Scans de sécurité | `docs/security/` et artefacts `bandit-report`, `zap-report` des runs |
+
+## Revues croisées
+
+- Revue reçue : PR #3 (commentaires sur la limite `maxlen`, traités avec `MAX_EVENTS`).
